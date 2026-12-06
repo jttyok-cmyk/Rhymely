@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rhymely</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f5f2ff;--card:#fff;--ink:#1d1b3a;--mute:#6b678f;--line:#d9d3f5;--pink:#e83e76;--teal:#0e9f8f;--sun:#ffc233;--bad:#c2255c;
+--disp:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;--body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14122b;--card:#201d42;--ink:#f3f0ff;--mute:#a5a0cf;--line:#38336b;--pink:#ff6b9b;--teal:#3ddbc8;--bad:#ff8fb3}}
+:root[data-theme="dark"]{--bg:#14122b;--card:#201d42;--ink:#f3f0ff;--mute:#a5a0cf;--line:#38336b;--pink:#ff6b9b;--teal:#3ddbc8;--bad:#ff8fb3}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);display:flex;justify-content:center}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+[hidden]{display:none!important}
+main{width:100%;max-width:560px;padding:28px 20px 40px}
+h1,h2,.word,.big{font-family:var(--disp);letter-spacing:-.02em;margin:0}
+.logo{font:800 clamp(56px,16vw,92px)/.95 var(--disp);letter-spacing:-.04em;margin:8vh 0 18px}
+.logo span{color:var(--pink)}
+p{margin:0 0 14px;max-width:46ch}
+.mute{color:var(--mute)}
+button{font:600 18px var(--body);background:var(--ink);color:var(--bg);border:0;border-radius:14px;padding:14px 26px;cursor:pointer}
+button:hover{filter:brightness(1.15)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.rules{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 26px;padding:0;list-style:none}
+.rules li{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;color:var(--mute)}
+.top b{color:var(--ink);font:800 26px var(--disp)}
+.word{font-size:clamp(64px,22vw,120px);line-height:1;margin:22px 0 6px;color:var(--pink);overflow-wrap:anywhere}
+.track{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+#bar{height:100%;width:100%;background:var(--teal);border-radius:99px}
+#bar.low{background:var(--bad)}
+.secs{font:800 22px var(--disp);text-align:right;min-height:30px}
+form{display:flex;gap:10px;margin:8px 0}
+input{flex:1;min-width:0;font:600 22px var(--body);padding:14px 16px;border-radius:14px;border:3px solid var(--ink);background:var(--card);color:var(--ink)}
+input:disabled{opacity:.5}
+#msg{min-height:28px;font-weight:600;margin:4px 0 14px}
+#msg.good{color:var(--teal)}#msg.bad{color:var(--bad)}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+#chips li{background:var(--card);border:2px solid var(--teal);border-radius:99px;padding:4px 14px;font-weight:600;animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}}
+.big{font-size:clamp(60px,18vw,96px);line-height:1;color:var(--pink);margin:14px 0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:6px 18px;margin:18px 0 24px}
+.row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row b{font-family:var(--disp)}
+@media (prefers-reduced-motion:reduce){#chips li{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <section id="s-start">
+    <div class="logo">Rhyme<span>ly</span></div>
+    <p>You get a word. Type every rhyme you can before the clock runs out.</p>
+    <ul class="rules"><li>6 rounds</li><li>15 seconds each</li><li>10 points per rhyme</li></ul>
+    <button id="play">Play</button>
+    <p class="mute" id="best" style="margin-top:22px"></p>
+  </section>
+
+  <section id="s-play" hidden>
+    <div class="top"><span id="rnd"></span><span>Score <b id="score">0</b></span></div>
+    <div class="word" id="word"></div>
+    <div class="mute">Type words that rhyme, then press Enter.</div>
+    <div class="track"><div id="bar"></div></div>
+    <div class="secs" id="secs"></div>
+    <form id="f" autocomplete="off">
+      <input id="inp" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Type a rhyme">
+      <button type="submit">Add</button>
+    </form>
+    <div id="msg" role="status" aria-live="polite"></div>
+    <ul id="chips"></ul>
+  </section>
+
+  <section id="s-sum" hidden>
+    <h2 id="sum-t" style="font-size:34px;margin-top:6vh"></h2>
+    <div class="big" id="sum-n"></div>
+    <p id="sum-d"></p>
+    <p class="mute" id="sum-m"></p>
+    <button id="next"></button>
+  </section>
+
+  <section id="s-end" hidden>
+    <h2 style="font-size:34px;margin-top:6vh">Game over</h2>
+    <div class="big" id="fin"></div>
+    <p id="rank" style="font-weight:600"></p>
+    <div class="card" id="breakdown"></div>
+    <button id="again">Play again</button>
+  </section>
+</main>
+
+<script>
+const FAM=[
+{w:'cat',r:'bat hat mat rat sat fat pat flat chat that brat gnat splat vat spat scat at tat sprat combat format habitat acrobat diplomat tomcat wildcat doormat'},
+{w:'light',r:'night right fight bright sight tight might flight kite bite write white site quite height delight invite polite tonight excite ignite unite spite knight slight fright plight sprite mite byte rite trite midnight daylight upright satellite'},
+{w:'play',r:'day say way stay may gray grey pay ray bay hay lay clay tray spray away today okay delay display relay array betray decay pray sway stray slay fray hooray birthday holiday yesterday weigh they prey hey neigh sleigh whey convey survey obey portray essay'},
+{w:'moon',r:'soon spoon noon tune june afternoon balloon cartoon raccoon typhoon lagoon cocoon monsoon saloon harpoon maroon platoon bassoon dune prune croon swoon boon goon loon'},
+{w:'snow',r:'go show blow flow glow grow know low row slow throw toe woe bow crow dough though below ago hello no so pro foe doe hoe tow mow sow stow bro joe although plateau bureau overflow rainbow scarecrow undergo mistletoe tiptoe buffalo'},
+{w:'tree',r:'bee see me be free three key sea tea knee flee agree degree ski plea pea flea glee fee he she we wee lee tee spree decree refugee trustee jubilee guarantee chimpanzee marquee ye thee'},
+{w:'run',r:'sun fun one done bun gun nun pun ton won son spun stun shun begun undone outrun everyone someone anyone none rerun'},
+{w:'heart',r:'art part smart start cart dart chart apart depart tart mart hart impart restart sweetheart outsmart'},
+{w:'rain',r:'train brain chain plane main pain gain lane cane vain drain grain stain sane wane crane explain remain complain insane champagne contain terrain airplane hurricane mane reign vein plain strain sprain slain refrain domain campaign obtain maintain entertain'},
+{w:'bell',r:'well tell sell fell shell smell spell yell swell cell dwell hell knell quell farewell hotel excel compel propel repel dispel expel gel'},
+{w:'ring',r:'sing king wing thing bring spring string swing sting cling fling sling zing ding ping wring anything everything something'},
+{w:'star',r:'car far bar jar tar scar guitar superstar bazaar cigar are ajar mar spar par afar'},
+{w:'boat',r:'coat goat float note vote wrote throat quote remote promote devote denote moat oat gloat bloat tote afloat overcoat smote'},
+{w:'cake',r:'bake lake make take shake wake snake break steak fake rake sake brake flake stake mistake awake forsake earthquake cupcake pancake handshake opaque ache'},
+{w:'dog',r:'log fog frog hog jog bog clog blog cog slog smog agog backlog'},
+{w:'house',r:'mouse louse blouse grouse spouse douse doghouse clubhouse greenhouse lighthouse penthouse farmhouse treehouse firehouse birdhouse playhouse'},
+{w:'cow',r:'now how brow plow vow wow chow allow somehow meow eyebrow'},
+{w:'cloud',r:'loud proud crowd shroud allowed aloud vowed plowed wowed endowed'},
+{w:'town',r:'down brown crown clown drown frown gown noun renown uptown downtown'},
+{w:'bear',r:'care chair air hair pair fair share stair square wear there where their dare rare scare spare stare glare flair despair repair compare beware aware unfair nightmare affair declare prepare'},
+{w:'fire',r:'wire tire hire liar choir flyer dryer buyer higher mire spire entire desire inspire admire retire require dire empire umpire campfire bonfire vampire'},
+{w:'door',r:'floor more four store core shore score bore pour roar soar sore tore wore war oar boar snore ignore explore before restore adore'},
+{w:'book',r:'look cook hook took shook brook crook nook rook'},
+{w:'food',r:'mood rude dude crude brood nude prude attitude gratitude solitude multitude altitude latitude include conclude exclude intrude'},
+{w:'ball',r:'all call fall hall mall small tall wall stall shawl brawl drawl sprawl crawl bawl install recall football basketball overall waterfall snowball'},
+{w:'cheese',r:'please breeze freeze knees seas sneeze squeeze trees fleas keys bees tease these disease ease trapeze peas seize'},
+{w:'bread',r:'head red said bed fed led shed sled spread thread dead instead ahead overhead redhead bedspread widespread wed bled fled shred tread dread'},
+{w:'sheep',r:'sleep deep keep leap cheap creep steep sweep weep beep peep heap jeep reap seep asleep'},
+{w:'rock',r:'clock sock lock knock block shock dock flock stock mock frock peacock padlock bedrock deadlock'},
+{w:'hand',r:'band sand land stand brand grand bland gland strand command demand expand understand withstand homeland banned planned'},
+{w:'bone',r:'phone stone alone tone cone zone throne moan groan loan own known grown flown shown blown thrown clone drone prone shone lone atone ozone unknown postpone backbone gemstone milestone telephone trombone'},
+{w:'goose',r:'loose juice moose noose spruce truce deuce induce produce reduce introduce excuse abuse mousse'},
+{w:'sky',r:'cry fly my by high try why pie lie tie die dry fry shy spy buy guy eye bye goodbye reply supply deny apply rely sigh thigh sly pry July butterfly dragonfly firefly alibi'},
+{w:'street',r:'eat meat feet heat beat seat sweet sheet treat wheat greet neat cheat fleet tweet repeat defeat complete compete delete concrete discreet suite feat'},
+{w:'dream',r:'team cream steam beam seam stream gleam scream theme supreme extreme esteem redeem regime daydream moonbeam upstream mainstream downstream'},
+{w:'ship',r:'trip chip drip flip grip hip lip rip sip skip slip strip tip whip zip clip dip nip quip snip equip airship friendship hardship'},
+{w:'then',r:'when men ten hen den pen yen glen zen'},
+{w:'bug',r:'hug mug rug jug dug tug plug shrug snug slug smug drug thug chug lug pug'},
+{w:'bank',r:'thank rank tank blank crank drank flank frank plank prank sank spank stank yank clank'},
+{w:'dance',r:'chance glance prance trance stance enhance advance romance lance'},
+{w:'cold',r:'gold hold old bold fold sold told scold mold rolled bowled unfold behold untold uphold marigold foretold withhold'},
+{w:'hill',r:'will fill bill kill mill pill still chill thrill skill spill drill grill ill till shrill uphill windmill goodwill refill fulfill'},
+{w:'back',r:'black pack track snack stack crack knack lack quack rack sack shack slack smack tack whack attack backpack yak plaque hijack comeback flapjack'},
+{w:'stop',r:'cop hop top drop shop crop chop flop mop prop plop pop desktop laptop rooftop lollipop backdrop raindrop teardrop nonstop treetop hilltop bellhop workshop'},
+{w:'deer',r:'ear near fear clear hear here year cheer beer dear gear peer pier rear sheer spear tier steer veer appear career engineer volunteer pioneer disappear sincere severe reindeer souvenir'},
+{w:'bird',r:'word heard third herd nerd curd absurd stirred blurred slurred preferred occurred deterred'},
+{w:'girl',r:'curl pearl swirl twirl whirl hurl unfurl earl churl burl'},
+{w:'nurse',r:'purse curse verse worse hearse terse reverse rehearse universe diverse immerse disperse converse adverse traverse coerce commerce disburse reimburse'},
+{w:'earth',r:'birth worth girth mirth dearth berth rebirth childbirth firth'},
+{w:'mix',r:'six fix nix kicks picks licks bricks tricks sticks flicks clicks chicks ticks wicks'},
+{w:'fox',r:'box ox pox lox socks locks rocks clocks blocks knocks shocks paradox detox equinox chickenpox'},
+{w:'gaze',r:'haze blaze craze daze glaze graze maze raise praise phrase phase amaze always raze ways days stays plays rays bays'},
+{w:'wave',r:'cave brave gave save shave slave crave grave pave rave behave engrave forgave knave nave'},
+{w:'five',r:'drive dive hive alive arrive survive strive thrive jive revive deprive beehive contrive connive'},
+{w:'rose',r:'nose toes goes close those chose pose prose froze doze flows grows knows blows shows slows throws hose rows bows woes glows crows foes pros suppose expose propose oppose compose disclose impose arose clothes'},
+{w:'ice',r:'nice dice mice twice price slice spice vice lice splice rice advice device entice suffice precise concise paradise sacrifice thrice'},
+{w:'mile',r:'smile while file tile pile style isle aisle vile stile rile compile meanwhile awhile reptile worthwhile crocodile'},
+{w:'name',r:'game same came fame flame frame blame shame tame lame claim aim maim became exclaim proclaim acclaim dame inflame overcame nickname surname username filename aflame'},
+{w:'goal',r:'whole hole pole mole role sole stole coal roll bowl soul toll poll troll stroll scroll control patrol enroll payroll unroll parole'},
+{w:'beach',r:'each teach reach speech peach preach bleach screech beseech breach leech impeach'},
+{w:'cage',r:'page stage age rage wage sage gauge engage backstage onstage teenage outrage upstage assuage birdcage enrage'},
+{w:'judge',r:'grudge fudge nudge smudge budge sludge trudge drudge begrudge'},
+{w:'lunch',r:'bunch punch crunch munch brunch hunch scrunch'},
+{w:'bench',r:'trench wrench french clench drench stench quench'},
+{w:'beast',r:'feast east least yeast priest deceased increased released ceased creased greased'},
+{w:'paint',r:'faint saint quaint taint restraint complaint constraint'},
+{w:'ghost',r:'most host post toast coast roast boast almost utmost bedpost signpost outpost compost'},
+{w:'cup',r:'up pup sup buttercup hiccup backup pickup checkup lineup teacup setup makeup'},
+{w:'owl',r:'howl growl scowl towel vowel bowel prowl fowl jowl foul'},
+{w:'zoo',r:'blue clue crew dew drew few flew glue grew knew new shoe slew stew threw too true two who you canoe chew do through to shampoo bamboo kangaroo igloo tattoo cue hue queue brew screw view blew moo boo'},
+{w:'worm',r:'firm term germ squirm confirm affirm infirm perm'},
+{w:'farm',r:'arm alarm charm harm disarm forearm'},
+{w:'space',r:'face place race grace pace lace case base ace chase brace trace embrace replace erase disgrace misplace fireplace birthplace commonplace workplace'},
+{w:'nail',r:'mail sail tail fail pail rail jail trail snail hail scale whale male pale tale sale stale female detail email exhale inhale prevail retail avail assail fingernail cocktail ponytail'},
+{w:'tent',r:'bent cent dent lent rent sent spent vent went scent event prevent invent extent relent'},
+{w:'pig',r:'big dig fig wig jig rig gig twig sprig swig'},
+{w:'lamp',r:'camp damp stamp cramp tramp clamp ramp vamp scamp champ'},
+{w:'fan',r:'man can pan plan ran tan van ban clan scan span began caravan sedan'},
+{w:'spot',r:'hot not lot pot dot got knot plot shot slot trot cot rot blot forgot robot hotshot teapot'}
+].map(f=>({w:f.w,list:f.r.split(' '),set:new Set(f.r.split(' '))}));
+const ROUNDS=6,SECS=15,PTS=10;
+const $=id=>document.getElementById(id);
+let fams,round,score,found,cur,timer,per;
+
+function show(id){['start','play','sum','end'].forEach(s=>$('s-'+s).hidden=s!==id)}
+function shuffle(a,r=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function dayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function seeded(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);let a=(h^h>>>16)>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function best(v){try{if(v!==undefined)localStorage.setItem('rhymely-best',v);return +localStorage.getItem('rhymely-best')||0}catch(e){return 0}}
+
+function showBest(){const b=best();const d=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});$('best').textContent='New words every day. Today’s set: '+d+'.'+(b?' Your best: '+b+' points.':'')}
+
+function startGame(){fams=shuffle(FAM,seeded('rhymely-'+dayKey())).slice(0,ROUNDS);round=0;score=0;per=[];startRound()}
+
+function startRound(){
+  cur=fams[round];found=new Set();
+  $('rnd').textContent='Round '+(round+1)+' of '+ROUNDS;
+  $('word').textContent=cur.w;
+  $('score').textContent=score;
+  $('chips').innerHTML='';$('msg').textContent='';$('msg').className='';
+  $('inp').disabled=false;$('inp').value='';
+  show('play');$('inp').focus();
+  const end=performance.now()+SECS*1000;
+  clearInterval(timer);
+  const tick=()=>{
+    const left=Math.max(0,end-performance.now());
+    $('bar').style.width=(left/(SECS*1000)*100)+'%';
+    $('bar').className=left<5000?'low':'';
+    $('secs').textContent=Math.ceil(left/1000)+'s';
+    if(left<=0)endRound();
+  };
+  tick();timer=setInterval(tick,50);
+}
+
+function say(t,c){$('msg').textContent=t;$('msg').className=c}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  if($('inp').disabled)return;
+  const w=$('inp').value.toLowerCase().replace(/[^a-z]/g,'');
+  $('inp').value='';
+  if(!w)return;
+  if(w===cur.w)say('That’s the starting word. Try a different one.','bad');
+  else if(found.has(w))say('You already used “'+w+'”.','bad');
+  else if(cur.set.has(w)){
+    found.add(w);score+=PTS;$('score').textContent=score;
+    const li=document.createElement('li');li.textContent=w;$('chips').prepend(li);
+    say('+'+PTS+' for “'+w+'”','good');
+  }else say('“'+w+'” isn’t on the rhyme list for '+cur.w+'.','bad');
+  $('inp').focus();
+});
+
+function endRound(){
+  clearInterval(timer);$('inp').disabled=true;
+  const n=found.size;per.push({w:cur.w,n});
+  const last=round===ROUNDS-1;
+  $('sum-t').textContent=last?'Last round done':'Round '+(round+1)+' done';
+  $('sum-n').textContent='+'+(n*PTS);
+  $('sum-d').textContent=n===0?'No rhymes this time.':n+(n===1?' rhyme':' rhymes')+' for “'+cur.w+'”. Total: '+score+' points.';
+  const missed=shuffle(cur.list.filter(x=>!found.has(x))).slice(0,8);
+  $('sum-m').textContent=missed.length?'You could also have tried: '+missed.join(', ')+'.':'You got every rhyme on the list.';
+  $('next').textContent=last?'See results':'Start round '+(round+2);
+  show('sum');$('next').focus();
+}
+
+$('next').onclick=()=>{
+  if(round===ROUNDS-1)return finish();
+  round++;startRound();
+};
+
+function finish(){
+  const prev=best();
+  $('fin').textContent=score;
+  const rank=score>=420?'Poet laureate':score>=300?'Lyrical genius':score>=180?'Rhyme time regular':score>=80?'Warming up':'Just getting started';
+  let t=rank+'.';
+  if(score>prev&&score>0){best(score);t+=' New personal best.'}
+  else if(prev)t+=' Your best is '+prev+'.';
+  $('rank').textContent=t;
+  const bd=$('breakdown');bd.innerHTML='';
+  per.forEach((p,i)=>{
+    const r=document.createElement('div');r.className='row';
+    const a=document.createElement('span');a.textContent=(i+1)+'. '+p.w;
+    const b=document.createElement('b');b.textContent=(p.n*PTS)+' pts';
+    r.append(a,b);bd.append(r);
+  });
+  show('end');$('again').focus();
+}
+
+$('play').onclick=startGame;
+$('again').onclick=startGame;
+showBest();
+</script>
+</body>
+</html>
